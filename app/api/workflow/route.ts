@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { Command } from '@/lib/workflow';
-import { transition } from '@/lib/workflow';
+import { PermissionError, transition } from '@/lib/workflow';
 import type { Assessment, PortalState } from '@/types';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import { currentUser } from '@/lib/server/currentUser';
@@ -72,7 +72,7 @@ export async function POST(request: Request) {
   const unread = await loadUnreadNotifications(db, row.resident_id, row.id, row.reference_no);
   const state: PortalState = { users: [me.user], applications: [before], schedules, audits: [], notifications: unread, currentUserId: me.user.id };
   let next: PortalState;
-  try { next = transition(state, command, now); } catch (e) { return fail((e as Error).message, 400); }
+  try { next = transition(state, command, now); } catch (e) { return fail((e as Error).message, e instanceof PermissionError ? 403 : 400); }
   const after = next.applications[0];
 
   if (command.type === 'inspection' && after.inspection) {

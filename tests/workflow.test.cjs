@@ -1524,11 +1524,25 @@ test('FT-9 persists and restores scheduled inspections, restricts internal data,
  assert.equal(inspectionApiAudit[0].action,'Inspection scheduled');
  assert.equal(inspectionMapper({...inspectionDbRow,inspection_reports:inspectionApiReport}).inspection,undefined);
  assert.equal(inspectionMapper({...inspectionDbRow,inspection_reports:inspectionApiReport},true).inspection.inspector,'Pedro Staff');
- inspectionApiActor={...inspectionApiActor,id:'resident-maria',role:'resident'};response=await inspectionEndpoint.POST(request());assert.equal(response.status,400);assert.match((await response.json()).error,/Only Staff/);
+ inspectionApiActor={...inspectionApiActor,id:'resident-maria',role:'resident'};response=await inspectionEndpoint.POST(request());assert.equal(response.status,403);assert.match((await response.json()).error,/Only Staff/);
  inspectionApiActor={...inspectionApiActor,id:'staff-id',role:'staff'};inspectionApiError={message:'scheduled_at column missing'};
  response=await inspectionEndpoint.POST(request());assert.equal(response.status,500);assert.match((await response.json()).error,/20261108000000_inspection_scheduling.sql/);
 });
 
+
+test('UT-06 the workflow route refuses the wrong role with 403 Forbidden; other mistakes stay 400',async()=>{
+ const post=command=>inspectionEndpoint.POST(new Request('http://localhost/api/workflow',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({command:{reference:ref,...command}})}));
+ const as=(role,id=role+'-id')=>{inspectionApiActor={id,role,firstName:'Test',lastName:'Person',status:'Active'};};
+ const voiding={type:'revert',data:{reference:ref,action:'Void Transaction',reason:'Test'}};
+ for(const role of ['staff','resident']){
+  as(role,role==='resident'?'resident-maria':'staff-id');
+  const response=await post(voiding);assert.equal(response.status,403,role+' cannot void');assert.match((await response.json()).error,/Only Admin/);
+ }
+ as('admin');assert.equal((await post({type:'assess'})).status,403,'Admin does not assess');
+ as('resident','resident-maria');assert.equal((await post({type:'reject',reason:'Test'})).status,403);
+ as('admin');assert.equal((await post({type:'feedback',rating:5,comment:''})).status,403);
+ as('staff');const response=await post({type:'verifyPayment'});assert.equal(response.status,400,'right role, wrong stage');
+});
 
 test('FT-10 server resolves active team recipients, refreshes unread duplicates and surfaces schema errors',async()=>{
  const {persistTeamNotice}=require('../lib/server/teamNotifications.ts');

@@ -48,6 +48,10 @@ export function validFile(file: Pick<UploadedDocument, 'name' | 'size' | 'type'>
   return /\.(jpe?g|png|pdf)$/i.test(file.name) && ['image/jpeg', 'image/png', 'application/pdf'].includes(file.type) && file.size > 0 && file.size <= 5 * 1024 * 1024;
 }
 function requireThat(condition: unknown, message: string): asserts condition { if (!condition) throw new Error(message); }
+// A refusal because of who is asking (wrong role, or another person's record), not because of what was entered.
+// The server answers it with 403 Forbidden (manuscript UT-06).
+export class PermissionError extends Error {}
+function allowOnly(condition: unknown, message: string): asserts condition { if (!condition) throw new PermissionError(message); }
 // A retired category or size (the barangay dropped it; its schedules stay as history) is never in force.
 export function activeSchedule(schedules: FeeSchedule[], type: string, category: string, classification: string, date = today()) {
   return schedules.filter(s => !s.retired && s.clearanceType === type && s.category === category && s.classification === classification && s.effectiveDate <= date).sort((a,b) => b.effectiveDate.localeCompare(a.effectiveDate) || b.createdAt.localeCompare(a.createdAt))[0];
@@ -273,8 +277,8 @@ export function transition(state: PortalState, command: Command, now = new Date(
     s.notifications = [...command.notifications, ...s.notifications.filter(n => n.userId !== actor.id)];
     return s;
   }
-  const staff = () => requireThat(actor.role === 'staff', 'Only Staff can perform this action.');
-  const admin = () => requireThat(actor.role === 'admin', 'Only Admin can perform this action.');
+  const staff = () => allowOnly(actor.role === 'staff', 'Only Staff can perform this action.');
+  const admin = () => allowOnly(actor.role === 'admin', 'Only Admin can perform this action.');
   // Anyone logged in can mark their own notifications as read; nobody else's.
   if (command.type === 'readNotifications') { s.notifications = s.notifications.map(n => n.userId === actor.id && !n.readAt ? { ...n, readAt: now } : n); return s; }
   if (command.type === 'user') {
@@ -326,7 +330,7 @@ export function transition(state: PortalState, command: Command, now = new Date(
   const reference = command.type === 'revert' ? command.data.reference : command.reference;
   const original = s.applications.find(a => a.reference === reference);
   requireThat(original, 'Application not found.');
-  requireThat(actor.role !== 'resident' || original.residentId === actor.id, 'This request belongs to another resident.');
+  allowOnly(actor.role !== 'resident' || original.residentId === actor.id, 'This request belongs to another resident.');
   const a = { ...original };
   if (command.type === 'review') {
     staff(); requireThat(a.status === 'Pending Assessment' || a.status === 'Under Review', 'Requirements can only be reviewed before assessment.');
@@ -352,7 +356,7 @@ export function transition(state: PortalState, command: Command, now = new Date(
   // A document Staff flagged (Missing / Needs Replacement) can be replaced with a new copy, by the Applicant or by Staff
   // on the Applicant's behalf (e.g. at the counter). It goes back to Pending Review so Staff verify it again.
   if (command.type === 'replaceDocument') {
-    requireThat(actor.role === 'staff' || actor.role === 'resident', 'Only the Applicant or Staff can replace a document.');
+    allowOnly(actor.role === 'staff' || actor.role === 'resident', 'Only the Applicant or Staff can replace a document.');
     requireThat(a.status === 'Pending Assessment' || a.status === 'Under Review', 'Documents can only be replaced before assessment is confirmed.');
     const index = a.documents.findIndex(d => d.requirement === command.document.requirement);
     const old = a.documents[index];
@@ -410,7 +414,7 @@ export function transition(state: PortalState, command: Command, now = new Date(
     notify(a.residentId, reference, 'assessment_ready', `Your assessment is ready: ₱${a.assessment.total.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}. Pay at the Municipal Treasury, then upload a photo of your receipt here, or bring the receipt to the barangay. Your reference number is ${reference}.`);
   }
   if (command.type === 'reject') {
-    requireThat(actor.role === 'staff' || actor.role === 'admin', 'Only Staff or Admin can reject an application.');
+    allowOnly(actor.role === 'staff' || actor.role === 'admin', 'Only Staff or Admin can reject an application.');
     requireThat(typeof command.reason === 'string' && command.reason.trim(), 'A rejection reason is required.');
     requireThat(command.category === undefined || command.category === 'standard' || command.category === 'spam', 'Select a valid rejection category.');
     requireThat(['Pending Assessment', 'Under Review'].includes(a.status), 'Only applications pending assessment or under review can be rejected.');
@@ -429,7 +433,7 @@ export function transition(state: PortalState, command: Command, now = new Date(
     a.corrections = a.corrections!.map(c => c.id === openRequest!.id ? { ...c, status: 'Resolved' as const, resolvedBy: fullName(actor), resolvedAt: now, resolutionNote: note } : c);
   };
   if (command.type === 'requestCorrection') {
-    requireThat(actor.role === 'resident', 'Only the Applicant can send a correction request.');
+    allowOnly(actor.role === 'resident', 'Only the Applicant can send a correction request.');
     requireThat(correctionRequestStatuses.includes(a.status), 'A correction request can no longer be sent for this request.');
     requireThat(command.message.trim(), 'Describe what needs to be corrected.');
     requireThat(command.message.trim().length <= 500, 'Keep the correction request to 500 characters or fewer.');
@@ -472,7 +476,7 @@ export function transition(state: PortalState, command: Command, now = new Date(
   }
   if (command.type === 'resolveCorrection') {
     // Before payment is verified Staff resolve it; after that an Admin does (after the transaction reversion, if a change was needed).
-    if (correctionNeedsAdmin(a)) requireThat(actor.role === 'admin', 'Payment for this request is already verified, so an Admin resolves this correction request.');
+    if (correctionNeedsAdmin(a)) allowOnly(actor.role === 'admin', 'Payment for this request is already verified, so an Admin resolves this correction request.');
     else staff();
     requireThat(openRequest, 'There is no open correction request to resolve.');
     const note = command.note?.trim().slice(0, 300) || undefined;
@@ -493,7 +497,7 @@ export function transition(state: PortalState, command: Command, now = new Date(
     log('OR details submitted for checking', reference, '', JSON.stringify({ orNumber: typedOr, orDate: command.date, amountPaid: command.amount, hasPhoto: !!command.receiptPhoto }));
   }
   if (command.type === 'onlinePayment') {
-    requireThat(actor.role === 'resident' || actor.role === 'staff', 'Only Residents or Staff can record payment.');
+    allowOnly(actor.role === 'resident' || actor.role === 'staff', 'Only Residents or Staff can record payment.');
     requireThat(a.status === 'Awaiting OR' && a.assessment, 'Staff must complete assessment before payment.');
     requireThat(!a.simulatedPayment, 'A simulated payment has already been recorded for this application.');
     requireThat(['GCash','Bank Transfer','Maya','Other'].includes(command.method) && Number.isFinite(command.amount) && Math.round(command.amount * 100) === Math.round(a.assessment.total * 100), 'Payment amount must match the assessed amount.');
@@ -506,7 +510,7 @@ export function transition(state: PortalState, command: Command, now = new Date(
     log('Simulated online payment', reference, '', JSON.stringify({ method: command.method, referenceNumber: simRef, amount: command.amount }));
   }
   if (command.type === 'receiptPhoto') {
-    requireThat(actor.role === 'resident' || actor.role === 'staff', 'Only Residents or Staff can submit receipts.');
+    allowOnly(actor.role === 'resident' || actor.role === 'staff', 'Only Residents or Staff can submit receipts.');
     requireThat(a.status === 'Awaiting OR' && a.assessment, 'Staff must complete assessment before receipt submission.');
     requireThat(validFile(command.photo), 'Upload a valid receipt in JPG, PNG, or PDF, up to 5 MB.');
     a.receiptPhoto = command.photo; a.receipt = undefined; a.simulatedPayment = undefined; a.clearance = undefined;
@@ -562,20 +566,22 @@ export function transition(state: PortalState, command: Command, now = new Date(
     log('Clearance printed by Staff for the official stamp', reference);
   }
   if (command.type === 'download') {
-    requireThat(actor.role === 'resident' && verifiableClearance(a) && (a.status === 'Ready for Download' || a.status === 'Closed - Cleared'), 'Clearance is not available for download.');
+    allowOnly(actor.role === 'resident', 'Clearance is not available for download.');
+    requireThat(verifiableClearance(a) && (a.status === 'Ready for Download' || a.status === 'Closed - Cleared'), 'Clearance is not available for download.');
     a.clearance = { ...a.clearance, downloadedAt: now }; log('Clearance downloaded', reference);
   }
   if (command.type === 'confirm') {
     // The printed original is handed over at the monitoring office, so Staff can record the release for the Applicant (manuscript 3.3.1,
     // pp. 67 and 71). An Applicant confirming online must still have downloaded the clearance first.
-    requireThat(actor.role === 'staff' || actor.role === 'resident', 'Only the Applicant or Staff can confirm receipt.');
+    allowOnly(actor.role === 'staff' || actor.role === 'resident', 'Only the Applicant or Staff can confirm receipt.');
     requireThat(a.status === 'Ready for Download', 'Only a clearance that is ready can be confirmed as received.');
     requireThat(actor.role === 'staff' || a.clearance?.downloadedAt, 'Download your clearance before confirming receipt.');
     a.confirmation = { timestamp: now, completionTime: now, ipPlaceholder: 'Not collected (prototype)', ...(actor.role === 'staff' ? { confirmedBy: fullName(actor) } : {}) }; a.status = 'Closed - Cleared';
     log(actor.role === 'staff' ? 'Release confirmed by Staff for the Applicant' : 'Receipt confirmed', reference, original.status, a.status);
   }
   if (command.type === 'feedback') {
-    requireThat(actor.role === 'resident' && a.confirmation && !a.feedback && Number.isInteger(command.rating) && command.rating >= 1 && command.rating <= 5, 'Feedback requires confirmed receipt and a rating from 1 to 5.');
+    allowOnly(actor.role === 'resident', 'Feedback requires confirmed receipt and a rating from 1 to 5.');
+    requireThat(a.confirmation && !a.feedback && Number.isInteger(command.rating) && command.rating >= 1 && command.rating <= 5, 'Feedback requires confirmed receipt and a rating from 1 to 5.');
     a.feedback = { rating: command.rating, comment: command.comment.trim(), submittedAt: now }; log('Feedback submitted', reference);
   }
   if (command.type === 'revert') {
