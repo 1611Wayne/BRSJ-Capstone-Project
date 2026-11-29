@@ -3,6 +3,8 @@ import { currentUser } from '@/lib/server/currentUser';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import { supabaseForRequest } from '@/lib/supabase/session';
 import { mobileForms } from '@/lib/phone';
+import { replacedPaths } from '@/lib/fileRemoval';
+import { discardFiles } from '@/lib/server/fileRemoval';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,6 +61,7 @@ export async function POST(request: Request) {
   }
   const { error } = await db.from('profiles').update(changes).eq('id', me.user.id);
   if (error) return NextResponse.json({ error: 'Your details could not be saved: ' + error.message }, { status: 500 });
+  await discardFiles(db, 'valid-ids', replacedPaths([profile?.valid_id_path], [idPath]));   // an ID uploaded again replaces the old one
   await db.from('audit_logs').insert({ user_id: me.user.id, role: 'resident', action: 'Registration completed after signing in by text', reference_no: null, application_id: null,
     new_value: { name: `${firstName} ${lastName}`, privacy_consent: 'Given on the Complete Registration page', email: email || null, email_login: !!email } });
   return NextResponse.json({ ok: true });

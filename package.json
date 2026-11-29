@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/workflow.test.cjs"
+    "test": "node --test tests/workflow.test.cjs tests/file-removal.test.cjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

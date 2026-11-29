@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { PortalProvider } from '@/components/PortalProvider';
 import { Suspense } from 'react';
+import { TitleSync } from '@/components/TitleSync';
 
 export const metadata: Metadata = {
   title: 'Barangay San Jose Clearance Portal',
-  description: 'Frontend prototype for Barangay San Jose clearance services',
+  description: 'Apply for, track and verify Barangay San Jose clearances online.',
   icons: {
     icon: { url: '/barangaylogo.png', type: 'image/png' },
   },
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body><PortalProvider><Suspense fallback={<p className="p-8">Loading portal…</p>}>{children}</Suspense></PortalProvider></body>
+      <body><TitleSync/><PortalProvider><Suspense fallback={<p className="p-8">Loading portal…</p>}>{children}</Suspense></PortalProvider></body>
     </html>
   );
 }

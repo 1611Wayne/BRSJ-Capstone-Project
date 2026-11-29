@@ -49,6 +49,11 @@ export function paymentCheckSeconds(a: Application) {
   const v = a.paymentVerification;
   return v?.status === 'Verified' && v.checkedAt ? Math.max(0, (Date.parse(v.checkedAt) - Date.parse(v.submittedAt)) / 1000) : null;
 }
+// The same duration in words a person can read at a glance: "2h 35m", "3d 4h".
+export function readableDuration(seconds: number) {
+  const s = Math.floor(seconds), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`;
+}
 export const mmss = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 // Daily OR Summary: clearances released against a verified OR on the given Manila day (the day Staff verified the payment).
 // Include issued Treasury ORs only. Legacy typed ORs remain supported; when a verification record exists it must be verified.

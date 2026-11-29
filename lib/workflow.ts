@@ -115,6 +115,8 @@ export const SAME_AS_ABOVE = '-SAME AS ABOVE-';
 // Vehicle, Registration No., Plate No. and Body Number, with the OR/CR of the vehicle; PODA asks Name, Address, Type of
 // Vehicle and Body Number, with the certification from their association. Both also need a valid ID.
 export const VEHICLE_TYPES = ['TODA Clearance', 'PODA Clearance'];
+// Only Business and TODA ask New or Renewal (their fee depends on it); the other types never show it.
+export const asksNewOrRenewal = (type: string) => type === 'Business Clearance' || type === 'TODA Clearance';
 export const validVehicleText = (value?: string) => !!value && value.trim().length > 0 && value.trim().length <= 40;
 export const PROPERTY_USES = ['Residential', 'Commercial'];
 export const validPlateNumber = (plate: string) => /^[A-Za-z0-9][A-Za-z0-9 -]{0,29}$/.test(plate);

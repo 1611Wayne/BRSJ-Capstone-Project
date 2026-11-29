@@ -4,7 +4,7 @@ import type { Application, ApplicationEdits, CorrectionRequest } from '@/types';
 import { usePortal } from './PortalProvider';
 import { Field, ErrorMessage, Notice } from './Field';
 import { businessSubcategories } from '@/data/clearanceTypes';
-import { PROPERTY_TYPES, VEHICLE_TYPES, correctableStatuses, correctionNeedsAdmin, correctionRequestStatuses, dateLabel, today } from '@/lib/workflow';
+import { asksNewOrRenewal, PROPERTY_TYPES, VEHICLE_TYPES, correctableStatuses, correctionNeedsAdmin, correctionRequestStatuses, dateLabel, today } from '@/lib/workflow';
 
 const MAX_MESSAGE = 500;
 export const openCorrection = (a: Application) => a.corrections?.find(c => c.status === 'Open');
@@ -75,9 +75,9 @@ function EditEntries({ application: a, onSaved }: { application: Application; on
         {vehicle === 'TODA Clearance' && <Field label="Plate No. *"><input required maxLength={30} className="text-field" value={form.plateNumber} onChange={e => set('plateNumber', e.target.value)} /></Field>}
         <Field label="Body Number *"><input required maxLength={40} className="text-field" value={form.bodyNumber} onChange={e => set('bodyNumber', e.target.value)} /></Field>
       </>}
-      <Field label="Application Type"><select disabled={feeLocked} className="select-field" value={form.applicationType} onChange={e => set('applicationType', e.target.value as Form['applicationType'])}><option>New Application</option><option>Renewal</option></select></Field>
-      <Field label="Ownership"><select className="select-field" value={form.ownership} onChange={e => set('ownership', e.target.value as Form['ownership'])}><option>Owner</option><option>Renter</option><option>Occupant</option></select></Field>
-      {form.ownership !== 'Owner' && <Field label="Name of Property Owner *"><input required className="text-field" value={form.propertyOwner} onChange={e => set('propertyOwner', e.target.value)} /></Field>}
+      {asksNewOrRenewal(a.clearanceType) && <Field label="Application Type"><select disabled={feeLocked} className="select-field" value={form.applicationType} onChange={e => set('applicationType', e.target.value as Form['applicationType'])}><option>New Application</option><option>Renewal</option></select></Field>}
+      {business && <Field label="Ownership"><select className="select-field" value={form.ownership} onChange={e => set('ownership', e.target.value as Form['ownership'])}><option>Owner</option><option>Renter</option><option>Occupant</option></select></Field>}
+      {business && form.ownership !== 'Owner' && <Field label="Name of Property Owner *"><input required className="text-field" value={form.propertyOwner} onChange={e => set('propertyOwner', e.target.value)} /></Field>}
       {property && <Field label="Remarks *"><select required className="select-field" value={form.propertyUse} onChange={e => set('propertyUse', e.target.value)}><option value="" disabled>Choose…</option><option>Residential</option><option>Commercial</option></select></Field>}
       {business && <>
         <Field label="Name of Business *"><input required className="text-field" value={form.businessName} onChange={e => set('businessName', e.target.value)} /></Field>
@@ -85,8 +85,8 @@ function EditEntries({ application: a, onSaved }: { application: Application; on
         <Field label="Date of Initial Operation *"><input type="date" max={today()} required className="text-field" value={form.initialOperation} onChange={e => set('initialOperation', e.target.value)} /></Field>
         <Field label="Business Subcategory (optional)"><select className="select-field" value={form.businessSubcategory} onChange={e => set('businessSubcategory', e.target.value)}><option value="">Business Clearance only</option>{businessSubcategories.map(c => <option key={c}>{c}</option>)}</select></Field>
       </>}
-      <Field label="Has employees?"><select disabled={feeLocked} className="select-field" value={form.hasEmployees} onChange={e => set('hasEmployees', e.target.value)}><option value="">Not stated</option><option value="yes">Yes</option><option value="no">No</option></select></Field>
-      {form.hasEmployees === 'yes' && <Field label="Number of employees (optional)"><input disabled={feeLocked} type="number" inputMode="numeric" min="1" className="text-field" value={form.employeeCount} onChange={e => set('employeeCount', e.target.value)} /></Field>}
+      {business && <Field label="Has employees?"><select disabled={feeLocked} className="select-field" value={form.hasEmployees} onChange={e => set('hasEmployees', e.target.value)}><option value="">Not stated</option><option value="yes">Yes</option><option value="no">No</option></select></Field>}
+      {business && form.hasEmployees === 'yes' && <Field label="Number of employees (optional)"><input disabled={feeLocked} type="number" inputMode="numeric" min="1" className="text-field" value={form.employeeCount} onChange={e => set('employeeCount', e.target.value)} /></Field>}
     </div>
     {feeLocked && <p className="text-xs text-slate-600 mt-3">The application type and employees are locked because the fee was already assessed from them. To change them, ask an Admin to use the Transaction Reversion so the request is assessed again.</p>}
     {(form.ownership === 'Renter' || form.applicationType === 'Renewal') && <p className="text-xs text-amber-800 mt-3">Renter and Renewal applications need extra documents. Any that are not on file will be added as Missing for the Applicant to upload.</p>}

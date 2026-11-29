@@ -8,6 +8,8 @@ import { APPLICATION_SELECT, applicantColumns, toApplication } from '@/lib/serve
 import { loadFeeSchedules } from '@/lib/server/feeSchedules';
 import { loadUnreadNotifications, persistAudits, persistNotifications } from '@/lib/server/persist';
 import { persistTeamNotice } from '@/lib/server/teamNotifications';
+import { replacedPaths } from '@/lib/fileRemoval';
+import { discardFiles } from '@/lib/server/fileRemoval';
 
 type Schedule = Awaited<ReturnType<typeof loadFeeSchedules>>[number];
 
@@ -148,6 +150,8 @@ export async function POST(request: Request) {
       note: null, reviewed_by: null, reviewed_at: null, uploaded_at: now,
     }).eq('application_id', row.id).eq('requirement_name', d.requirement);
     if (error) return fail('Could not save the new file: ' + error.message);
+    const old = (row.application_documents as { requirement_name: string; storage_path: string | null }[] | null)?.find(x => x.requirement_name === d.requirement)?.storage_path;
+    await discardFiles(db, BUCKET, replacedPaths([old], [command.document.path]));
   }
 
   // ---- payment evidence: a receipt photo, or the demo online payment (never both; SCHEMA_MAP trap 4)
@@ -159,6 +163,7 @@ export async function POST(request: Request) {
       receipt_photo_path: command.photo.path, receipt_photo_filename: command.photo.name, receipt_photo_mime_type: file.mime, receipt_photo_size: file.size,
     }, { onConflict: 'application_id' });
     if (error) return fail('Could not save the receipt photo: ' + error.message);
+    await discardFiles(db, RECEIPTS, replacedPaths([before.receiptPhoto?.path], [command.photo.path]));
     await db.from('simulated_payments').delete().eq('application_id', row.id);
   }
   if (command.type === 'onlinePayment') {
@@ -166,6 +171,7 @@ export async function POST(request: Request) {
     await db.from('official_receipts').delete().eq('application_id', row.id);
     const { error } = await db.from('simulated_payments').upsert({ application_id: row.id, method: sim.method, reference_number: sim.referenceNumber, amount: sim.amount, paid_at: now }, { onConflict: 'application_id' });
     if (error) return fail('Could not save the demo payment: ' + error.message);
+    await discardFiles(db, RECEIPTS, replacedPaths([before.receiptPhoto?.path], []));
   }
   if (command.type === 'receiptPhoto' || command.type === 'onlinePayment') {
     // A new submission (also after a return) resets the Staff check to Pending.

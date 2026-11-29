@@ -56,7 +56,7 @@ export function PrivacyNotice() {
     </ul>
 
     <h3 className={heading}>How long we keep it</h3>
-    <p className="mt-2">The barangay is still confirming its retention and disposal schedule. Records may need to be kept for legal, audit and public-records duties, including applicable National Archives requirements. Asking for a copy does not delete records or change those duties. Contact the Monitoring Office for retention or deletion questions.</p>
+    <p className="mt-2">The barangay is still confirming its retention and disposal schedule. Records may need to be kept for legal, audit and public-records duties, including applicable National Archives requirements. Asking for a copy does not delete records or change those duties. A file you replace is deleted, and a draft not edited for 30 days is deleted with its files. Contact the Monitoring Office for retention or deletion questions.</p>
 
     <h3 className={heading}>Your rights</h3>
     <p className="mt-2">Under the Data Privacy Act, you have the right to:</p>

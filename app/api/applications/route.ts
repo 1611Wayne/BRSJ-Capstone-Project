@@ -6,6 +6,8 @@ import { currentUser } from '@/lib/server/currentUser';
 import { APPLICATION_SELECT, applicantColumns, toApplication } from '@/lib/server/applicationRows';
 import { persistTeamNotice } from '@/lib/server/teamNotifications';
 import { submissionBlock } from '@/lib/server/accountChecks';
+import { replacedPaths } from '@/lib/fileRemoval';
+import { discardFiles } from '@/lib/server/fileRemoval';
 
 export const dynamic = 'force-dynamic';
 const BUCKET = 'application-documents';
@@ -123,6 +125,14 @@ export async function POST(request: Request) {
     }
   }
 
+  // The files the request points to before this save: whatever it no longer uses afterwards is deleted.
+  let oldPaths: (string | null)[] = [];
+  if (previous) {
+    const { data, error } = await db.from('application_documents').select('storage_path').eq('application_id', previous.id);
+    if (error) return NextResponse.json({ error: 'Could not read the request’s files: ' + error.message }, { status: 500 });
+    oldPaths = (data ?? []).map(d => d.storage_path);
+  }
+
   // Create the draft row (the database gives it its reference number), or update the existing one.
   let appId: number, reference: string;
   if (previous) {
@@ -180,6 +190,7 @@ export async function POST(request: Request) {
   if (keep.length) remove = remove.not('requirement_name', 'in', `(${keep.map(k => `"${k.replace(/"/g, '""')}"`).join(',')})`);
   const { error: removeError } = await remove;
   if (removeError) return NextResponse.json({ error: 'Could not update the documents: ' + removeError.message }, { status: 500 });
+  await discardFiles(db, BUCKET, replacedPaths(oldPaths, docs.map(d => d.path)).filter(path => path.startsWith(appId + '/')));
 
   // Submit: status, the request time, the status history and the audit log.
   const oldStatus = previous?.status ?? null, newStatus = body.draft ? 'Draft' : 'Pending Assessment';

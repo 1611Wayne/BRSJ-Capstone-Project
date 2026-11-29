@@ -6,7 +6,7 @@ import { StatCard } from './StatCard';
 import { ApplicationTable } from './ApplicationTable';
 import { ReportTable } from './ReportTable';
 import { dateLabel } from '@/lib/workflow';
-import { processingSeconds, paymentCheckSeconds, mmss, SLA_SECONDS, feedbackSummary } from '@/data/mockReports';
+import { processingSeconds, paymentCheckSeconds, mmss, readableDuration, SLA_SECONDS, feedbackSummary } from '@/data/mockReports';
 import { WhatsNew } from './NotificationInbox';
 import { MonthlyReversions } from './MonthlyReversions';
 import { useDbAudits } from './useDbAudits';
@@ -167,7 +167,7 @@ export function Dashboard({ role }: { role: UserRole }) {
         </Link>}
         {role === 'admin' && <>
           <StatCard label="Requests Within SLA" value={checks.length ? Math.round(checks.filter(t => t <= SLA_SECONDS).length / checks.length * 100) + '%' : '—'} icon={Gauge} />
-          <StatCard label="Average Processing Time" value={times.length ? mmss(times.reduce((a, b) => a + b, 0) / times.length) : '—'} icon={Clock3} />
+          <StatCard label="Average Processing Time" value={times.length ? readableDuration(times.reduce((a, b) => a + b, 0) / times.length) : '—'} note={times.length ? mmss(times.reduce((a, b) => a + b, 0) / times.length) + ' (MM:SS)' : undefined} icon={Clock3} />
           <StatCard label="Average Satisfaction Rating" value={feedback.average !== null ? feedback.average.toFixed(1) + '/5' : '—'} icon={Star} />
         </>}
       </div>

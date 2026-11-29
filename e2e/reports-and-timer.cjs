@@ -62,8 +62,8 @@ const shot = (page, n) => page.screenshot({ path: path.join(__dirname, 'shots', 
   check('the OR date field is gone after verification', await page.locator('form input[type=date]').count() === 0);
 
   // 2. Detail page: processing table
-  check('Service Processing shows the new milestone rows', ['OR Verification Time', 'Total Processing Duration (MM:SS)', 'Payment Check Turnaround (MM:SS)', 'SLA Status (demo)'].every(t => body.includes(t)));
-  check('Total Processing Duration is "—" until the Applicant confirms receipt', /Total Processing Duration \(MM:SS\)\s*—/.test(body));
+  check('Service Processing shows the recorded milestones', ['OR Verification Time', 'Payment Check Turnaround (MM:SS)', 'SLA Status (demo)'].every(t => body.includes(t)));
+  check('Total Processing Duration is listed as not recorded until the Applicant confirms receipt', !body.includes('Total Processing Duration (MM:SS)') && (await page.locator('details', { hasText: 'Not recorded yet' }).textContent()).includes('Total Processing Duration (MM:SS)'));
   check('Payment Check Turnaround has a value (upload to verification)', /Payment Check Turnaround \(MM:SS\)\s*\d+:\d\d/.test(body));
   await shot(page, 'report-2-detail');
 
@@ -83,7 +83,7 @@ const shot = (page, n) => page.screenshot({ path: path.join(__dirname, 'shots', 
   await page.goto(BASE_URL + '/admin/dashboard');
   await page.waitForSelector('text=Requests Within SLA');
   body = await page.locator('body').innerText();
-  check('dashboard shows Average Processing Time in MM:SS (sample closed requests: 2h35m = 155:00)', /Average Processing Time\s*\n?\s*155:00/.test(body) || body.includes('155:00'));
+  check('dashboard shows Average Processing Time readably with the MM:SS figure (sample: 2h 35m = 155:00)', /2h 35m\s*Average Processing Time\s*155:00 \(MM:SS\)/i.test(body), body.slice(body.search(/average processing time/i) - 40, body.search(/average processing time/i) + 60));
   check('dashboard SLA card measures the payment check and the caption says the target is a demo', /Requests Within SLA/.test(body) && /demo target of 60 seconds; no SLA has been approved/.test(body));
   check('chart title is in minutes', body.includes('Avg. Processing Time (minutes)'));
   await shot(page, 'report-4-dashboard');

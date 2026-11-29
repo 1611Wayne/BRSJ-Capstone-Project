@@ -30,7 +30,7 @@ let checks=0;const check=(name,ok)=>{assert.ok(ok,name);checks++;console.log('PA
   check('Service Processing shows the document review time including seconds',/\d{1,2}:\d{2}:\d{2}/.test(await milestone.innerText()));
   const log=page.getByRole('region',{name:'Full Transaction Log',exact:true});
   check('full log preserves all three review events',await log.locator('tbody tr').filter({hasText:'Requirements reviewed'}).count()===3);
-  check('unreached verification stage has no invented time',(await page.locator('tr').filter({has:page.getByRole('cell',{name:'OR Verification Time',exact:true})}).innerText()).includes('—'));
+  check('unreached verification stage has no invented time (it is only named under Not recorded yet)',await page.locator('tr').filter({has:page.getByRole('cell',{name:'OR Verification Time',exact:true})}).count()===0&&(await page.locator('details',{hasText:'Not recorded yet'}).textContent()).includes('OR Verification Time'));
   await page.reload();await log.waitFor();
   const reloaded=await page.evaluate(([key,ref])=>JSON.parse(sessionStorage.getItem(key)).applications.find(a=>a.reference===ref).documents,[KEY,ref]);
   check('review milestones and full history survive reload',JSON.stringify(recorded)===JSON.stringify(reloaded)&&await log.locator('tbody tr').filter({hasText:'Requirements reviewed'}).count()===3);
