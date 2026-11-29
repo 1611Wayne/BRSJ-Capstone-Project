@@ -202,3 +202,38 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 @media print { .saving-note { display: none !important; } }
 @media print { .portal-sidebar,.portal-topbar,.mobile-nav-toggle,.no-print,button { display:none !important; } .portal-main { padding:0; } .table-wrap{overflow:visible} .portal-table{min-width:0} .content-card{box-shadow:none} body{background:white} }
+/* Phones (screen only, so printing keeps real tables).
+   A fee table has two columns: it fits the screen instead of keeping the 600px minimum, so the amounts show. */
+@media screen and (max-width: 767px) {
+ .portal-table.fit-table { min-width: 0; }
+ .portal-table.fit-table th { white-space: normal; }
+ .portal-table.fit-table input { min-width: 96px; }
+ /* Request lists and documents: each row is a card, so nothing is hidden off to the side or behind a pinned column. */
+ .portal-table.card-rows { display: block; min-width: 0; }
+ .card-rows thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+ .card-rows tbody { display: block; }
+ .card-rows tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 14px; border-bottom: 1px solid var(--brand-border); }
+ .portal-table.card-rows td { display: block; flex: 1 0 100%; min-width: 0; max-width: none; padding: 0; border: 0; overflow-wrap: anywhere; }
+ .portal-table.card-rows.sticky-actions td:last-child { position: static; box-shadow: none; background: transparent; }
+ .portal-table.card-rows td.card-hide { display: none; }
+ .card-rows td[data-label]::before { content: attr(data-label) ": "; color: #64748b; font-size: 12px; }
+ .portal-table.request-cards td.cell-ref { order: 1; flex: 1 0 auto; font-weight: 700; }
+ .portal-table.request-cards td.cell-status { order: 2; flex: 0 0 auto; }
+ .request-cards .cell-type { order: 3; }
+ .request-cards .cell-applicant { order: 4; }
+ .request-cards .cell-date { order: 5; }
+ .request-cards .cell-waiting { order: 6; }
+ .request-cards .cell-waiting > span { display: inline-block; }
+ .request-cards .cell-waiting > span > span { display: inline; margin-left: 6px; }
+ .request-cards .cell-action { order: 7; }
+ .portal-table.list-cards td:first-child { font-weight: 700; }
+ .list-cards td:first-child[data-label]::before { content: none; }
+ /* The actions are full-width buttons. */
+ .portal-table.card-rows td.cell-action a, .portal-table.card-rows.sticky-actions td[data-label="Action"] :is(a, button) {
+  display: flex; width: 100%; justify-content: center; align-items: center; min-height: 44px; margin-top: 8px;
+  border: 1px solid var(--brand-primary); border-radius: 4px; color: var(--brand-primary); text-decoration: none; text-align: center; white-space: normal; font-weight: 700;
+ }
+ .card-rows td[data-label="Action"]::before { content: none; }
+ /* "No applications match" stays a plain line. */
+ .portal-table.card-rows td[colspan] { text-align: center; padding: 16px 0 !important; }
+}
