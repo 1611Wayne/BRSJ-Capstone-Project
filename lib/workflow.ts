@@ -320,6 +320,8 @@ export function transition(state: PortalState, command: Command, now = new Date(
       if (a.clearanceType === 'Business Clearance') requireThat(a.businessName.trim() && a.initialOperation && !isNaN(Date.parse(a.initialOperation)) && a.initialOperation <= today() && a.businessContact.trim(), 'Complete the business information and use a valid operation date.');
       requireThat(a.ownership === 'Owner' || a.propertyOwner.trim(), 'Property owner name is required for renters and occupants.');
       requireThat(a.certified, 'Certify that the information is true and correct.');
+      // Only a Business Clearance asks for employees (UT-03): a whole number above zero, or left empty.
+      if (a.clearanceType === 'Business Clearance' && a.hasEmployees) requireThat(a.employeeCount == null || (Number.isInteger(a.employeeCount) && a.employeeCount > 0), 'Enter a valid number of employees.');
       requireThat(requirements(a).every(r => !r.required || a.documents.some(d => d.requirement === r.name && validFile(d))), 'Upload all required documents in JPG, PNG, or PDF, up to 5 MB each.');
     }
     const next = Math.max(126, ...s.applications.map(x => Number(x.reference.split('-')[2]))) + 1;

@@ -1908,3 +1908,10 @@ test('waiting: drafts, closed and void requests have no clock; labels read natur
  assert.equal(waitingLabel(0.5), 'under 1 hour'); assert.equal(waitingLabel(1), '1 hour'); assert.equal(waitingLabel(5.9), '5 hours'); assert.equal(waitingLabel(49), '2 days');
 });
 
+
+test('UT-03 a new application with a negative or fractional employee count is refused on submit; empty and whole numbers are accepted',()=>{
+ const base={...app(state()),clearanceType:'Business Clearance',ownership:'Owner',certified:true,hasEmployees:true};
+ const submit=(employeeCount,extra={})=>transition({...state(),applications:[]},{type:'saveApplication',draft:false,application:{...base,residentId:'resident-maria',employeeCount,...extra}},at);
+ for(const bad of [-3,0,2.5])assert.throws(()=>submit(bad),/valid number of employees/,String(bad));
+ for(const ok of [undefined,null,1,150])assert.doesNotThrow(()=>submit(ok),String(ok));
+});
