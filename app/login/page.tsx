@@ -10,6 +10,7 @@ import { supabaseBrowser } from '@/lib/supabase/browser';
 import { mobileForms } from '@/lib/phone';
 import { placeholderEmail } from '@/lib/accountEmail';
 import { Captcha, captchaSiteKey } from '@/components/Captcha';
+import { IDLE_NOTICE_KEY } from '@/components/IdleSignOut';
 import type { PortalState, User } from '@/types';
 
 // After Supabase accepted the sign-in, /api/me reads the role (and whether registration is finished) from the database.
@@ -77,6 +78,9 @@ export default function LoginPage(){
  const [mode,setMode]=useState<'password'|'sms'|'reset'>('password'),[mobile,setMobile]=useState(''),[phone,setPhone]=useState(''),[code,setCode]=useState(''),[wait,setWait]=useState(0);
  const [signedIn,setSignedIn]=useState<PortalState>(),[notice,setNotice]=useState('');   // "Forgot password?": signed in by code, new password still to set
  const [resetBy,setResetBy]=useState<'code'|'email'>('code'),[emailSent,setEmailSent]=useState('');
+ // Signed out for being idle (components/IdleSignOut.tsx): say why, once.
+ const [idleMinutes,setIdleMinutes]=useState('');
+ useEffect(()=>{try{const m=sessionStorage.getItem(IDLE_NOTICE_KEY);if(m){setIdleMinutes(m);sessionStorage.removeItem(IDLE_NOTICE_KEY);}}catch{/* no notice */}},[]);
  const [captchaToken,setCaptchaToken]=useState(''),[captchaReset,setCaptchaReset]=useState(0);const needCheck=!!captchaSiteKey&&!captchaToken;
  useEffect(()=>{if(wait<=0)return;const t=setTimeout(()=>setWait(w=>w-1),1000);return()=>clearTimeout(t);},[wait]);
  function finish(s:PortalState){
@@ -134,6 +138,7 @@ export default function LoginPage(){
   <button type="button" className="text-xs underline text-brand-primary mt-4" onClick={()=>{setResetBy('code');setError('');}}>Text me a code instead</button>
  </form>)
  :mode==='password'?<form onSubmit={e=>{e.preventDefault();void submit(new FormData(e.currentTarget));}}>
+  {idleMinutes&&<p role="status" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 mt-6 text-left">You were signed out after {idleMinutes} minutes without activity, to protect your account. Please log in again.</p>}
   {query.get('switched')&&<p role="status" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 mt-6 text-left">Another account was signed in on this browser, in another tab or window. This browser can use one account at a time, so please log in again. To use two accounts at once, open the second one in a different browser.</p>}
   <div className="mt-6 space-y-4"><Field label="Email or Username"><input name="email" autoComplete="username" required className="text-field" placeholder="Enter your email or username"/></Field><Field label="Password"><PasswordInput name="password" autoComplete="current-password" required placeholder="Enter your password"/></Field></div>
   {useSupabaseAuth&&<p className="text-right mt-2"><button type="button" className="text-xs underline text-brand-primary" onClick={startReset}>Forgot password?</button></p>}

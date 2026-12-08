@@ -3,6 +3,7 @@ import './globals.css';
 import { PortalProvider } from '@/components/PortalProvider';
 import { Suspense } from 'react';
 import { TitleSync } from '@/components/TitleSync';
+import { IdleSignOut } from '@/components/IdleSignOut';
 
 export const metadata: Metadata = {
   title: 'Barangay San Jose Clearance Portal',
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body><TitleSync/><PortalProvider><Suspense fallback={<p className="p-8">Loading portal…</p>}>{children}</Suspense></PortalProvider></body>
+      <body><TitleSync/><PortalProvider><IdleSignOut/><Suspense fallback={<p className="p-8">Loading portal…</p>}>{children}</Suspense></PortalProvider></body>
     </html>
   );
 }
