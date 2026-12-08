@@ -59,11 +59,16 @@ export function MonthlyFilesExportButton({ month }: { month: string }) {
     }
   }
 
-  return <div className="flex flex-col items-end gap-1">
+  // Its own row under the report buttons, so the filter, Export and Print buttons stay together.
+  const monthLabel = /^\d{4}-\d{2}$/.test(month) ? new Date(month + '-01T00:00:00+08:00').toLocaleDateString('en-PH', { month: 'long', year: 'numeric', timeZone: 'Asia/Manila' }) : month;
+  return <div className="no-print mt-5 pt-5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+    <div className="min-w-0 flex-1 basis-64">
+      <p className="text-sm font-semibold text-brand-ink">Uploaded files for {monthLabel}</p>
+      <p className="text-xs text-slate-600 mt-1">Keep the export on the office computer and a second drive. It contains personal data.</p>
+    </div>
     <button type="button" className="secondary-btn" disabled={!available || busy} onClick={exportMonth}>
       {!available ? 'Not available in sample mode' : busy ? 'Preparing ZIP parts…' : 'Download uploaded files ZIP'}
     </button>
-    <p className="text-xs text-slate-600">Keep the export on the office computer and a second drive. It contains personal data.</p>
-    {message && <p role="status" aria-live="polite" className="text-xs text-slate-600">{message}</p>}
+    {message && <p role="status" aria-live="polite" className="text-xs text-slate-600 basis-full">{message}</p>}
   </div>;
 }

@@ -134,6 +134,7 @@ export default function LoginPage(){
   <button type="button" className="text-xs underline text-brand-primary mt-4" onClick={()=>{setResetBy('code');setError('');}}>Text me a code instead</button>
  </form>)
  :mode==='password'?<form onSubmit={e=>{e.preventDefault();void submit(new FormData(e.currentTarget));}}>
+  {query.get('switched')&&<p role="status" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 mt-6 text-left">Another account was signed in on this browser, in another tab or window. This browser can use one account at a time, so please log in again. To use two accounts at once, open the second one in a different browser.</p>}
   <div className="mt-6 space-y-4"><Field label="Email or Username"><input name="email" autoComplete="username" required className="text-field" placeholder="Enter your email or username"/></Field><Field label="Password"><PasswordInput name="password" autoComplete="current-password" required placeholder="Enter your password"/></Field></div>
   {useSupabaseAuth&&<p className="text-right mt-2"><button type="button" className="text-xs underline text-brand-primary" onClick={startReset}>Forgot password?</button></p>}
   <Captcha onToken={setCaptchaToken} resetKey={captchaReset}/><ErrorMessage message={error}/><button className="primary-btn w-full mt-6" disabled={busy||needCheck}>{busy?'Signing in…':needCheck?'Checking that you are not a robot…':'Login'}</button>
