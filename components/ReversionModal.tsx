@@ -33,6 +33,7 @@ export function ReversionModal({application:a,onClose,onConfirm}:{application:Ap
     <label className="flex items-center gap-2 mt-3"><input type="checkbox" checked={resolveCorrection} onChange={e=>setResolveCorrection(e.target.checked)}/>Resolve the Applicant&apos;s correction request with this reversion</label></div>}
    <Field label="Select Action *"><select className="select-field" value={action} onChange={e=>setAction(e.target.value as ReversionAction)}><option>Edit Fields</option><option>Void Transaction</option><option>Mark Under Review</option></select></Field>
    <Field label="Reason for Reversion *"><textarea className="textarea-field min-h-[90px]" value={reason} required onChange={e=>setReason(e.target.value)}/></Field>
+   {action==='Void Transaction'&&<p className="text-xs text-slate-600">The Applicant is notified that this request was voided, with this reason.</p>}
    {action==='Edit Fields'&&<div className="space-y-4">
     <Field label="Applicant Name *"><input required className="text-field" value={applicant} onChange={e=>setApplicant(e.target.value)}/></Field>
     <Field label="Clearance Type *"><select className="select-field" value={clearanceType} onChange={e=>{setClearanceType(e.target.value);setScheduleId('');setFeeDraft(undefined);}}>{clearanceTypes.map(type=><option key={type.id}>{type.name}</option>)}</select></Field>

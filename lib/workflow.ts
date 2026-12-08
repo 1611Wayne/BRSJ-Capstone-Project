@@ -663,6 +663,8 @@ export function transition(state: PortalState, command: Command, now = new Date(
         : a.status === 'Void' ? 'An Admin reviewed the correction you asked for. This request was voided; contact the barangay office for details.' : 'An Admin made the correction you asked for. Your request will be checked again before the clearance is reissued.');
       log('Correction request resolved', reference, openRequest.message, `Resolved with the transaction reversion (${d.action})`);
     }
+    // A void (single or bulk) tells the Applicant why. When it answers their correction request, that notice above already says so.
+    if (d.action === 'Void Transaction' && original.status !== 'Void' && !d.resolveCorrection) notify(a.residentId, reference, 'request_voided', `Your request ${reference} was voided by the barangay: ${d.reason.trim().replace(/[.!?\s]+$/, '')}. If you still need a clearance, please submit a new request. If you already paid, bring your Official Receipt to the barangay office.`);
   }
   s.applications = s.applications.map(x => x.reference === reference ? a : x);
   notifyTeam(original, a);

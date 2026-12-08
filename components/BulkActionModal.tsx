@@ -31,7 +31,7 @@ export function BulkActionModal({ kind, applications: ticked, onClose, onDone }:
   </Modal>;
   return <Modal title={verb + ' ' + count + ' ' + noun} onClose={onClose}>
     <p className="text-sm mt-4">{kind === 'void'
-      ? 'Each request will be marked Void. Nothing is deleted: the records, files and history stay, and each void is recorded in the audit trail with this reason.'
+      ? 'Each request will be marked Void. Nothing is deleted: the records, files and history stay, and each void is recorded in the audit trail with this reason. Each Applicant is notified with this reason.'
       : 'Each request will be marked Rejected. Each Applicant is notified with this reason and can ask for a correction from their application page.'}</p>
     <p className="text-xs text-slate-600 mt-3">{applications.slice(0, 5).map(a => a.reference).join(', ')}{count > 5 ? ' and ' + (count - 5) + ' more' : ''}</p>
     <form className="mt-5 space-y-4" onSubmit={e => { e.preventDefault(); confirm(); }}>

@@ -33,6 +33,6 @@ export default function TransactionReversion(){
    </div>
   </div>
   {selectedApp&&<ReversionModal application={selectedApp} onClose={()=>setReference('')} onConfirm={data=>{act({type:'revert',data});setMessage('Transaction updated. The original and changed values are recorded in the audit trail.');}}/>}
-  {voiding&&<BulkActionModal kind="void" applications={chosen} onClose={()=>setVoiding(false)} onDone={refs=>{setSelected(new Set());setMessage(refs.length+' '+(refs.length===1?'request':'requests')+' voided. Each one is recorded in the audit trail with your reason.');}}/>}
+  {voiding&&<BulkActionModal kind="void" applications={chosen} onClose={()=>setVoiding(false)} onDone={refs=>{setSelected(new Set());setMessage(refs.length+' '+(refs.length===1?'request':'requests')+' voided. Each Applicant was notified, and each one is recorded in the audit trail with your reason.');}}/>}
  </div>;
 }
