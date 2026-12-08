@@ -9,7 +9,8 @@ import { Command, transition } from '@/lib/workflow';
 import { isRealAccount, useSupabaseAuth } from '@/lib/supabase/config';
 import { supabaseBrowser } from '@/lib/supabase/browser';
 const initial: PortalState = { users: mockUsers, applications: mockApplications, schedules: mockFeeSchedules, audits: mockAuditLogs, notifications: [], currentUserId: null };
-const Context = createContext<{ state: PortalState; user?: User; ready: boolean; act: (command: Command) => PortalState } | null>(null);
+// saving: how many changes are still on their way to the server (a bulk action shows it as progress).
+const Context = createContext<{ state: PortalState; user?: User; ready: boolean; act: (command: Command) => PortalState; saving: number } | null>(null);
 
 // Workflow steps the database can already save (app/api/workflow/route.ts). In real sign-in mode, after the screen
 // updates with the same rules, the step is sent to the server, which checks it again and saves it. If the server
@@ -131,7 +132,7 @@ export function PortalProvider({children}:{children:React.ReactNode}) {
       } catch { /* The banner already says the change was not saved. */ }
     }
   }
-  return <Context.Provider value={{state, user: state.users.find(u => u.id === state.currentUserId && u.status === 'Active'), ready, act}}>
+  return <Context.Provider value={{state, user: state.users.find(u => u.id === state.currentUserId && u.status === 'Active'), ready, act, saving}}>
     {serverError && <div role="alert" className="fixed top-0 inset-x-0 z-50 bg-red-50 border-b border-red-200 text-red-800 text-sm px-4 py-3 flex gap-3 items-start justify-between"><span>{serverError}</span><button type="button" className="underline shrink-0" onClick={() => setServerError('')}>Dismiss</button></div>}
     {children}
     {saving > 0 && <div role="status" aria-live="polite" className="saving-note">Saving…</div>}
