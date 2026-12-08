@@ -1,6 +1,7 @@
 {
   "regions": ["syd1"],
   "crons": [
-    { "path": "/api/cron/file-cleanup", "schedule": "0 18 * * *" }
+    { "path": "/api/cron/file-cleanup", "schedule": "0 18 * * *" },
+    { "path": "/api/cron/inactivity", "schedule": "0 1 * * *" }
   ]
 }

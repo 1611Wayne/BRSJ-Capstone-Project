@@ -1,3 +1,4 @@
+import { VOID_DAYS } from '@/lib/inactivity';
 import { useSupabaseAuth } from '@/lib/supabase/config';
 
 // The notice RA 10173 Section 16(b) requires before personal information is entered. Each statement here describes what
@@ -8,7 +9,7 @@ const list = 'list-disc pl-5 mt-2 space-y-1';
 export function PrivacyNotice() {
   return <section id="privacy" className="content-card p-6 mt-6">
     <h2 className="text-xl font-bold">Privacy Notice</h2>
-    <p className="text-xs text-slate-500 mt-1">Last updated: 15 November 2026</p>
+    <p className="text-xs text-slate-500 mt-1">Last updated: 8 December 2026</p>
     {!useSupabaseAuth && <p className="mt-3 border bg-slate-50 p-3 text-sm">This copy of the portal is a demonstration. It uses fictional records that stay in this browser tab, and closing the tab clears them. Use sample information only.</p>}
     <p className="mt-3">Barangay San Jose, Rodriguez, Rizal runs this portal and is responsible for your personal information. This notice explains what we collect, why we need it, who can see it, and your rights under the Data Privacy Act of 2012 (Republic Act No. 10173).</p>
 
@@ -28,18 +29,18 @@ export function PrivacyNotice() {
       <li>To confirm who you are and review your application and documents.</li>
       <li>To assess your fee under the barangay&apos;s Revenue Code and check your payment.</li>
       <li>To issue your clearance, and to let others confirm that it is genuine.</li>
-      <li>To send you notices in the portal about your application.</li>
+      <li>To send you notices in the portal about your application, and a text reminder when a request is waiting for your payment.</li>
       <li>To keep records, prepare reports and allow audits.</li>
     </ul>
     <p className="mt-3">We process your information with your consent, and to carry out the barangay&apos;s functions and record-keeping duties under the law. If you do not give the information we need, we may not be able to process your application.</p>
 
     <h3 className={heading}>How it is handled</h3>
-    <p className="mt-2">You enter your information in this portal, or Staff enter it for you at the barangay counter after telling you about this notice and recording your agreement. Staff review every application. Decisions on your application are made by people, not by the system.</p>
+    <p className="mt-2">You enter your information in this portal, or Staff enter it for you at the barangay counter after telling you about this notice and recording your agreement. Staff review every application. Decisions on your application are made by people, not by the system, with one exception: a request left unpaid for {VOID_DAYS} days is voided automatically, after two reminders. You can then submit a new request, and if you had already paid, the barangay office will help you with your Official Receipt.</p>
 
     <h3 className={heading}>Who can see it</h3>
     <ul className={list}>
       <li><strong>Barangay Staff and Admin</strong> who handle clearances.</li>
-      <li><strong>Service providers that run this portal:</strong> Supabase, which stores our records and files in Sydney, Australia; Vercel, which hosts the website; Semaphore, a Philippine text-message service that receives your mobile number only to send you a sign-in code when you ask for one; and Cloudflare, which checks that sign-ins and registrations come from a person and not an automated program, using technical details of your browser and connection (not your account). Your information is therefore stored outside the Philippines. The barangay remains responsible for it.</li>
+      <li><strong>Service providers that run this portal:</strong> Supabase, which stores our records and files in Sydney, Australia; Vercel, which hosts the website; Semaphore, a Philippine text-message service that receives your mobile number only to send you a sign-in code when you ask for one, and a reminder when a request of yours is waiting for payment; and Cloudflare, which checks that sign-ins and registrations come from a person and not an automated program, using technical details of your browser and connection (not your account). Your information is therefore stored outside the Philippines. The barangay remains responsible for it.</li>
       <li><strong>Anyone checking a clearance,</strong> such as a bank or employer, through its QR code or reference number. Reference/QR checks show only the reference number, clearance type, issue date and status. Exact business-name searches also show the business name. Public verification does not show owner names, addresses, contact details, payment details or uploaded files.</li>
       <li><strong>The Municipal Treasury,</strong> only through the Pre-Assessment Slip you bring there to pay.</li>
       <li><strong>Those who receive the barangay&apos;s monthly reports:</strong> its administration and the banks it reports to.</li>
